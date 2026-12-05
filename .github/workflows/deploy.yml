@@ -1,0 +1,64 @@
+name: CI/CD Deploy Portfolio to cPanel
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: Verify Static Site & JS
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Validate required files and JS syntax
+        run: |
+          test -f index.html
+          test -f robots.txt
+          test -f sitemap.xml
+          node --check js/page-f14ba7f855e0711f.js
+          node --check js/webpack-f86289062508b757.js
+          node --check js/lenis.min.js
+          node --check js/gsap.min.js
+          node --check js/smooth-scroll.js
+
+  deploy:
+    name: Deploy to cPanel (public_html)
+    needs: verify
+    runs-on: ubuntu-latest
+    concurrency:
+      group: production-cpanel
+      cancel-in-progress: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy via FTPS
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          security: loose
+          local-dir: ./
+          server-dir: ${{ secrets.FTP_SERVER_DIR || 'public_html/' }}
+          exclude: |
+            **/.git*
+            **/.github/**
+            **/.well-known/**
+            **/cgi-bin/**
+            **/google*.html
+            **/.user.ini
+            **/php.ini
+            **/error_log
+            **/*.zip

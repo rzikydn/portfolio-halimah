@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://halimahsukmawaty.my.id/sitemap.xml
